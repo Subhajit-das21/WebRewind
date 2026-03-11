@@ -1,0 +1,86 @@
+import { NextResponse } from 'next/server';
+import { getSupabaseServerClient } from '@/lib/supabase/server';
+import { fetchWaybackSnapshot } from '@/utils/wayback';
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  let url = searchParams.get('url');
+  const yearParam = searchParams.get('year');
+
+  if (!url || !yearParam) {
+    return NextResponse.json({ error: 'Missing url or year parameter' }, { status: 400 });
+  }
+
+  // Ensure url has a protocol
+  if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    url = `https://${url}`;
+  }
+
+  // Strip protocol and trailing slashes for cleaner storage/lookup
+  const cleanUrl = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  const year = parseInt(yearParam, 10);
+
+  if (isNaN(year) || year < 1990 || year > new Date().getFullYear()) {
+    return NextResponse.json({ error: 'Invalid year' }, { status: 400 });
+  }
+
+  const supabase = getSupabaseServerClient();
+
+  // 1. Log the search analytics (non-blocking if possible, but we'll await for simplicity)
+  await supabase.from('searches').insert({
+    site_url: cleanUrl,
+    timestamp: new Date().toISOString(),
+    year_requested: year,
+  });
+
+  // 2. Update trending sites
+  const { data: existingSite } = await supabase
+    .from('trending_sites')
+    .select('id, search_count')
+    .eq('site_url', cleanUrl)
+    .single();
+
+  if (existingSite) {
+    await supabase.from('trending_sites').update({
+      search_count: existingSite.search_count + 1,
+      last_searched: new Date().toISOString()
+    }).eq('id', existingSite.id);
+  } else {
+    await supabase.from('trending_sites').insert({
+      site_url: cleanUrl,
+      search_count: 1,
+      last_searched: new Date().toISOString()
+    });
+  }
+
+  // 3. Check cache
+  const { data: cachedSnapshot } = await supabase
+    .from('snapshots_cache')
+    .select('snapshot_url')
+    .eq('site_url', cleanUrl)
+    .eq('year', year)
+    .single();
+
+  if (cachedSnapshot) {
+    return NextResponse.json({ 
+      snapshotUrl: cachedSnapshot.snapshot_url,
+      source: 'cache'
+    });
+  }
+
+  // 4. Fetch from Wayback API
+  const snapshotUrl = await fetchWaybackSnapshot(cleanUrl, year);
+
+  if (snapshotUrl) {
+    // 5. Save to cache
+    await supabase.from('snapshots_cache').upsert({
+      site_url: cleanUrl,
+      year: year,
+      snapshot_url: snapshotUrl
+    }, { onConflict: 'site_url, year' });
+
+    return NextResponse.json({ snapshotUrl, source: 'api' });
+  }
+
+  return NextResponse.json({ error: 'Snapshot not found' }, { status: 404 });
+}
