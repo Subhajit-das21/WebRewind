@@ -18,10 +18,16 @@ export async function GET(request: Request) {
 
   // Strip protocol and trailing slashes for cleaner storage/lookup
   const cleanUrl = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-  const year = parseInt(yearParam, 10);
+  let year = parseInt(yearParam, 10);
+  const currentYear = new Date().getFullYear();
 
-  if (isNaN(year) || year < 1990 || year > new Date().getFullYear()) {
-    return NextResponse.json({ error: 'Invalid year' }, { status: 400 });
+  if (isNaN(year) || year < 1990) {
+    return NextResponse.json({ available: false, message: 'Invalid year' }, { status: 400 });
+  }
+
+  // Prevent future years
+  if (year > currentYear) {
+    year = currentYear;
   }
 
   const supabase = getSupabaseServerClient();
