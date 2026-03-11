@@ -39,8 +39,8 @@ Whether you're a designer looking for retro inspiration, a developer studying th
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/webrewind.git
-   cd webrewind
+   git clone https://github.com/Subhajit-das21/WebRewind.git
+   cd WebRewind
    ```
 
 2. **Install dependencies**
