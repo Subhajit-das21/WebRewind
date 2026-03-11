@@ -19,46 +19,57 @@ export interface WaybackResult {
 }
 
 export async function fetchWaybackSnapshot(url: string, year: number): Promise<WaybackResult> {
+  const cleanUrl = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  const site = `http://${cleanUrl}`;
+
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
+    let exactSnapshot: WaybackResult | null = null;
+    try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-    // 1. Query CDX API for snapshots inside the year
-    const cdxUrl = `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(url)}&from=${year}&to=${year}&output=json&fl=timestamp`;
-    
-    const res = await fetch(cdxUrl, { signal: controller.signal });
-    clearTimeout(timeoutId);
+        // 1. Query CDX API for snapshots inside the year
+        const cdxUrl = `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(site)}&from=${year}&to=${year}&output=json&fl=timestamp,original`;
+        
+        const res = await fetch(cdxUrl, { signal: controller.signal });
+        clearTimeout(timeoutId);
 
-    if (res.ok) {
-        const text = await res.text();
-        if (text) {
-            try {
-                const data = JSON.parse(text);
-                if (data && data.length > 1) { // has header + at least one row
-                    const timestamps = data.slice(1).map((row: string[]) => row[0]);
-                    const index = Math.floor(timestamps.length / 2); // Middle snapshot
-                    const midStamp = timestamps[index];
-                    
-                    const actualYear = parseInt(midStamp.substring(0, 4), 10);
-                    // Append "if_" to disable Wayback machine header
-                    const snapshotUrl = `https://web.archive.org/web/${midStamp}if_/${url}`;
-                    
-                    return {
-                        available: true,
-                        url: snapshotUrl,
-                        timestamp: midStamp,
-                        actualYear
-                    };
-                }
-            } catch (e) { /* ignore parse error if empty */ }
+        if (res.ok) {
+            const text = await res.text();
+            if (text) {
+                try {
+                    const data = JSON.parse(text);
+                    if (data && data.length > 1) { // has header + at least one row
+                        const timestamps = data.slice(1).map((row: any[]) => row[0]);
+                        const index = Math.floor(timestamps.length / 2); // Middle snapshot
+                        const midStamp = timestamps[index];
+                        
+                        const actualYear = parseInt(midStamp.substring(0, 4), 10);
+                        const snapshotUrl = `https://web.archive.org/web/${midStamp}if_/${site}`;
+                        
+                        exactSnapshot = {
+                            available: true,
+                            url: snapshotUrl,
+                            timestamp: midStamp,
+                            actualYear
+                        };
+                    }
+                } catch (e) { /* ignore parse error if empty */ }
+            }
         }
+    } catch (firstErr) {
+        console.warn("First CDX request failed or timed out, proceeding to fallback", firstErr);
+    }
+
+    if (exactSnapshot) {
+        return exactSnapshot;
     }
     
     // 2. If no snapshots exist for that year, fallback to nearest snapshot
     const fallbackController = new AbortController();
     const fallbackTimeoutId = setTimeout(() => fallbackController.abort(), 8000);
     const fallbackRes = await fetch(
-        `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(url)}&limit=1&output=json`,
+        `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(site)}&limit=1&output=json&fl=timestamp`,
         { signal: fallbackController.signal }
     );
     clearTimeout(fallbackTimeoutId);
@@ -69,9 +80,9 @@ export async function fetchWaybackSnapshot(url: string, year: number): Promise<W
             try {
                 const fallbackData = JSON.parse(text);
                 if (fallbackData && fallbackData.length > 1) {
-                    const fallbackStamp = fallbackData[1][1]; 
+                    const fallbackStamp = fallbackData[1][0]; 
                     const fallbackYear = parseInt(fallbackStamp.substring(0, 4), 10);
-                    const snapshotUrl = `https://web.archive.org/web/${fallbackStamp}if_/${url}`;
+                    const snapshotUrl = `https://web.archive.org/web/${fallbackStamp}if_/${site}`;
                     
                     return {
                         available: true,
