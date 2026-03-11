@@ -15,7 +15,7 @@ export function SnapshotViewer({ url, initialYear }: SnapshotViewerProps) {
     queryFn: async () => {
       const res = await fetch(`/api/wayback?url=${encodeURIComponent(url)}&year=${initialYear}`);
       if (!res.ok) throw new Error('Failed to fetch snapshot');
-      return res.json() as Promise<{ snapshotUrl: string; source: string }>;
+      return res.json() as Promise<{ snapshotUrl: string; source: string, actualYear?: number }>;
     },
   })
 
@@ -46,13 +46,19 @@ export function SnapshotViewer({ url, initialYear }: SnapshotViewerProps) {
   return (
     <div className="flex-1 w-full h-full relative group bg-white">
       {/* Floating Action Bar */}
-      <div className="absolute top-4 right-4 z-50 opacity-0 group-hover:opacity-100 transition-opacity bg-black/60 backdrop-blur-md border border-white/10 rounded-xl p-1 shadow-xl">
+      <div className="absolute top-4 right-4 z-50 flex flex-col items-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
         <a href={data.snapshotUrl} target="_blank" rel="noreferrer">
-          <Button variant="ghost" size="sm" className="gap-2 text-white hover:bg-white/10 hover:text-white">
+          <Button variant="ghost" size="sm" className="gap-2 text-white bg-black/60 backdrop-blur-md hover:bg-white/10 hover:text-white border border-white/10 shadow-xl">
             <ExternalLink className="w-4 h-4" />
             Open in Wayback Machine
           </Button>
         </a>
+
+        {data.actualYear && data.actualYear !== initialYear && (
+          <div className="bg-orange-500/20 backdrop-blur-md border border-orange-500/30 text-orange-200 text-xs px-3 py-2 rounded-lg shadow-xl max-w-xs text-right">
+            No exact snapshot for {initialYear}. Showing closest available version from {data.actualYear}.
+          </div>
+        )}
       </div>
       
       <iframe

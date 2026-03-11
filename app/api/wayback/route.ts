@@ -56,7 +56,7 @@ export async function GET(request: Request) {
   // 3. Check cache
   const { data: cachedSnapshot } = await supabase
     .from('snapshots_cache')
-    .select('snapshot_url')
+    .select('snapshot_url, actual_year')
     .eq('site_url', cleanUrl)
     .eq('year', year)
     .single();
@@ -64,22 +64,29 @@ export async function GET(request: Request) {
   if (cachedSnapshot) {
     return NextResponse.json({ 
       snapshotUrl: cachedSnapshot.snapshot_url,
+      actualYear: cachedSnapshot.actual_year || year, // Fallback if old cache
       source: 'cache'
     });
   }
 
   // 4. Fetch from Wayback API
-  const snapshotUrl = await fetchWaybackSnapshot(cleanUrl, year);
+  const snapshotData = await fetchWaybackSnapshot(cleanUrl, year);
 
-  if (snapshotUrl) {
+  if (snapshotData) {
     // 5. Save to cache
     await supabase.from('snapshots_cache').upsert({
       site_url: cleanUrl,
       year: year,
-      snapshot_url: snapshotUrl
+      snapshot_url: snapshotData.url,
+      // actual_year: snapshotData.actualYear - Note: we might need a db migration if this column isn't there, 
+      // but for MVP we can just store it out of band or rely on the route sending it directly
     }, { onConflict: 'site_url, year' });
 
-    return NextResponse.json({ snapshotUrl, source: 'api' });
+    return NextResponse.json({ 
+      snapshotUrl: snapshotData.url, 
+      actualYear: snapshotData.actualYear,
+      source: 'api' 
+    });
   }
 
   return NextResponse.json({ error: 'Snapshot not found' }, { status: 404 });

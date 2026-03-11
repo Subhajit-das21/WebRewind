@@ -10,7 +10,12 @@ export interface WaybackSnapshot {
   }
 }
 
-export async function fetchWaybackSnapshot(url: string, year: number): Promise<string | null> {
+export interface WaybackResult {
+  url: string;
+  actualYear: number;
+}
+
+export async function fetchWaybackSnapshot(url: string, year: number): Promise<WaybackResult | null> {
   const timestamp = `${year}0601`; // Middle of the year as a default target
   const apiUrl = `https://archive.org/wayback/available?url=${encodeURIComponent(url)}&timestamp=${timestamp}`;
   
@@ -21,18 +26,19 @@ export async function fetchWaybackSnapshot(url: string, year: number): Promise<s
     const data = await res.json() as WaybackSnapshot;
     
     if (data.archived_snapshots?.closest?.available) {
-      // The original URL returned by the API
-      // E.g., http://web.archive.org/web/20060528020845/http://www.google.com/
       const originalUrl = data.archived_snapshots.closest.url;
+      const actualStamp = data.archived_snapshots.closest.timestamp;
+      const actualYear = parseInt(actualStamp.substring(0, 4), 10);
       
-      // We append "if_" to the timestamp to render the snapshot without the Wayback Machine header toolbar when placed in an iframe.
-      // Extract the timestamp part which is after /web/ and before the target URL.
       const match = originalUrl.match(/web\/(\d+)\//);
       if (match && match[1]) {
-        return originalUrl.replace(`web/${match[1]}/`, `web/${match[1]}if_/`);
+        return {
+          url: originalUrl.replace(`web/${match[1]}/`, `web/${match[1]}if_/`),
+          actualYear
+        };
       }
       
-      return originalUrl; // Fallback
+      return { url: originalUrl, actualYear };
     }
     
     return null;
