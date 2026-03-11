@@ -11,17 +11,33 @@ export async function GET(request: Request) {
   const cleanUrl = urlParam.replace(/^https?:\/\//, '').replace(/\/$/, '');
 
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
+    const fetchCdx = async () => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-    const res = await fetch(
-      `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(cleanUrl)}&output=json&fl=timestamp&collapse=year`,
-      { signal: controller.signal }
-    );
-    
-    clearTimeout(timeoutId);
+      try {
+        const res = await fetch(
+          `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(cleanUrl)}&output=json&fl=timestamp&collapse=year`,
+          { signal: controller.signal }
+        );
+        clearTimeout(timeoutId);
+        return res;
+      } catch (e) {
+        clearTimeout(timeoutId);
+        throw e;
+      }
+    };
 
-    if (!res.ok) throw new Error('Failed to fetch CDX');
+    let res;
+    try {
+      res = await fetchCdx();
+      if (!res.ok) throw new Error('First attempt failed');
+    } catch (e) {
+      console.log('CDX request failed, retrying once...', e);
+      // Retry once
+      res = await fetchCdx();
+      if (!res.ok) throw new Error('Retry failed to fetch CDX');
+    }
     
     const data = await res.json() as string[][];
     if (!data || data.length < 2) {

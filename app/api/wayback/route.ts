@@ -91,5 +91,5 @@ export async function GET(request: Request) {
     });
   }
 
-  return NextResponse.json({ available: false, message: snapshotData.message || 'Snapshot not found' }, { status: 404 });
+  return NextResponse.json({ available: false, message: snapshotData.message || 'Snapshot not found' });
 }

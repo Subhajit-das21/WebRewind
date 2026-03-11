@@ -41,6 +41,36 @@ export async function fetchWaybackSnapshot(url: string, year: number): Promise<W
     const snapshot = data?.archived_snapshots?.closest;
     
     if (!snapshot || !snapshot.available) {
+      // CDX Fallback to find nearest snapshot
+      try {
+        const cdxController = new AbortController();
+        const cdxTimeoutId = setTimeout(() => cdxController.abort(), 8000);
+        
+        const fallbackRes = await fetch(
+          `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(url)}&limit=1&output=json`,
+          { signal: cdxController.signal }
+        );
+        clearTimeout(cdxTimeoutId);
+        
+        if (fallbackRes.ok) {
+          const fallbackData = await fallbackRes.json();
+          if (fallbackData && fallbackData.length > 1) {
+            const fallbackStamp = fallbackData[1][1]; // Timestamp is the second element of the second row
+            const fallbackYear = parseInt(fallbackStamp.substring(0, 4), 10);
+            const snapshotUrl = `https://web.archive.org/web/${fallbackStamp}if_/${url}`;
+            
+            return {
+              available: true,
+              url: snapshotUrl,
+              timestamp: fallbackStamp,
+              actualYear: fallbackYear
+            };
+          }
+        }
+      } catch (cdxErr) {
+        console.error("CDX fallback fetch error:", cdxErr);
+      }
+
       return { 
         available: false, 
         message: "No snapshot available for this year" 

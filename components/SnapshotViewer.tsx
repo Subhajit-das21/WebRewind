@@ -14,8 +14,7 @@ export function SnapshotViewer({ url, initialYear }: SnapshotViewerProps) {
     queryKey: ['snapshot', url, initialYear],
     queryFn: async () => {
       const res = await fetch(`/api/wayback?url=${encodeURIComponent(url)}&year=${initialYear}`);
-      // Only throw if it's a massive failure (not a 404 available: false)
-      if (!res.ok && res.status !== 404) throw new Error('Failed to fetch snapshot');
+      if (!res.ok) throw new Error('Failed to fetch snapshot');
       return res.json() as Promise<{ available: boolean; snapshotUrl?: string; source?: string; actualYear?: number; message?: string }>;
     },
   })
@@ -44,7 +43,7 @@ export function SnapshotViewer({ url, initialYear }: SnapshotViewerProps) {
         <a href={`https://web.archive.org/web/*/${url}`} target="_blank" rel="noreferrer" className="mt-4">
           <Button variant="outline" className="gap-2 bg-indigo-500/10 border-indigo-500/50 text-indigo-300 hover:bg-indigo-500/20">
             <ExternalLink className="w-4 h-4" />
-            Open on Wayback Machine
+            View on Wayback Machine
           </Button>
         </a>
       </div>
