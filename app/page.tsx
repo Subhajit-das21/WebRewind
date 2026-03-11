@@ -16,14 +16,27 @@ export default function Home() {
             <span>The Internet Time Machine</span>
           </div>
           <h1 className="text-5xl md:text-7xl font-bold tracking-tight text-white mt-4 text-glow">
-            Experience the <span className="text-gradient">Past</span>
+            Travel Through <span className="text-gradient">Internet History</span>
           </h1>
           <p className="text-lg md:text-xl text-neutral-400 max-w-2xl mx-auto">
-            Travel back in time and explore how your favorite websites looked years ago. Enter a URL to start your journey.
+            Explore how any website looked years ago. Enter a URL to start your journey.
           </p>
         </div>
 
         <SearchBar />
+
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-4">
+          <span className="text-sm text-neutral-500 mr-2">Try:</span>
+          {['google.com', 'youtube.com', 'amazon.com', 'reddit.com'].map((site) => (
+            <a
+              key={site}
+              href={`/${site}/${new Date().getFullYear()}`}
+              className="text-xs font-medium px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-neutral-300 hover:bg-white/10 hover:text-white transition-colors"
+            >
+              {site}
+            </a>
+          ))}
+        </div>
 
         <div className="pt-20">
           <TrendingSites />

@@ -14,11 +14,12 @@ export function SearchBar() {
     e.preventDefault()
     if (!url) return
 
-    let cleanUrl = url.trim()
-    cleanUrl = cleanUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')
+    let cleanUrl = url.trim().toLowerCase()
+    cleanUrl = cleanUrl.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '')
     
-    // Redirect to a specific middle year by default, e.g. 2010
-    router.push(`/${encodeURIComponent(cleanUrl)}/2010`)
+    // Redirect to current year by default
+    const currentYear = new Date().getFullYear();
+    router.push(`/${encodeURIComponent(cleanUrl)}/${currentYear}`)
   }
 
   return (
@@ -30,7 +31,7 @@ export function SearchBar() {
         </div>
         <Input
           type="text"
-          placeholder="Enter a website URL (e.g., youtube.com)"
+          placeholder="Enter any website (example: google.com)"
           className="flex-1 bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0 text-lg placeholder:text-neutral-500 h-10 px-0"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
