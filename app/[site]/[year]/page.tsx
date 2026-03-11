@@ -20,7 +20,7 @@ export default function TimeTravelPage({ params }: PageProps) {
   const currentYear = parseInt(params.year, 10);
   
   const [isComparing, setIsComparing] = useState(false);
-  const [compareYear, setCompareYear] = useState(currentYear - 5 > 1996 ? currentYear - 5 : 1996);
+  const [compareYear] = useState(currentYear - 5 > 1996 ? currentYear - 5 : 1996);
 
   return (
     <main className="min-h-screen flex flex-col bg-background">
