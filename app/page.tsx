@@ -6,8 +6,10 @@ import { Clock } from "lucide-react"
 export default function Home() {
   return (
     <main className="min-h-screen flex flex-col items-center justify-center p-6 lg:p-24 relative overflow-hidden">
-      {/* Background decoration */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-indigo-500/20 rounded-full blur-[120px] -z-10 pointer-events-none" />
+      {/* Deep Cyberpunk Ambient Lighting */}
+      <div className="absolute top-1/4 left-1/4 w-[600px] h-[600px] bg-indigo-600/20 rounded-full blur-[140px] -z-10 pointer-events-none mix-blend-screen" />
+      <div className="absolute bottom-1/4 right-1/4 w-[600px] h-[600px] bg-cyan-600/10 rounded-full blur-[140px] -z-10 pointer-events-none mix-blend-screen" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-purple-900/10 rounded-full blur-[160px] -z-10 pointer-events-none" />
 
       <div className="max-w-4xl w-full space-y-12 text-center z-10 mt-10">
         <div className="space-y-6">

@@ -24,8 +24,8 @@ export function SearchBar() {
 
   return (
     <form onSubmit={handleSearch} className="relative group max-w-2xl mx-auto w-full">
-      <div className="absolute -inset-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full blur opacity-25 group-hover:opacity-75 transition duration-1000 group-hover:duration-200"></div>
-      <div className="relative flex items-center bg-black/50 backdrop-blur-xl border border-white/10 rounded-full p-2">
+      <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500 via-indigo-500 to-purple-500 rounded-full blur-md opacity-40 group-hover:opacity-100 transition duration-1000 group-hover:duration-200"></div>
+      <div className="relative flex items-center bg-[#020205] backdrop-blur-2xl border border-white/10 rounded-full p-2 shadow-2xl">
         <div className="pl-4 pr-2 text-neutral-400">
           <Search className="w-5 h-5" />
         </div>
