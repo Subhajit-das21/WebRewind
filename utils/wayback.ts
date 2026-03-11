@@ -26,7 +26,7 @@ export async function fetchWaybackSnapshot(url: string, year: number): Promise<W
     let exactSnapshot: WaybackResult | null = null;
     try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 8000);
+        const timeoutId = setTimeout(() => controller.abort(), 15000);
 
         // 1. Query CDX API for snapshots inside the year
         const cdxUrl = `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(site)}&from=${year}&to=${year}&output=json&fl=timestamp,original`;
@@ -67,7 +67,7 @@ export async function fetchWaybackSnapshot(url: string, year: number): Promise<W
     
     // 2. If no snapshots exist for that year, fallback to nearest snapshot
     const fallbackController = new AbortController();
-    const fallbackTimeoutId = setTimeout(() => fallbackController.abort(), 8000);
+    const fallbackTimeoutId = setTimeout(() => fallbackController.abort(), 15000);
     const fallbackRes = await fetch(
         `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(site)}&limit=1&output=json&fl=timestamp`,
         { signal: fallbackController.signal }

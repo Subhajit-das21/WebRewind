@@ -6,7 +6,6 @@ import { TimelineSlider } from '@/components/TimelineSlider'
 import { EvolutionAnalysis } from '@/components/EvolutionAnalysis'
 import { ComparisonView } from '@/components/ComparisonView'
 import { Button } from '@/components/ui/button'
-import { SplitSquareHorizontal, X } from 'lucide-react'
 
 interface PageProps {
   params: {
@@ -26,19 +25,27 @@ export default function TimeTravelPage({ params }: PageProps) {
     <main className="min-h-screen flex flex-col bg-background">
       {/* Top Navigation / Controls */}
       <header className="h-20 border-b border-white/5 bg-black/50 backdrop-blur-md flex flex-col justify-center px-6 relative z-10 shrink-0">
-        <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <h1 className="text-xl font-bold text-glow truncate max-w-[200px] md:max-w-none">
-              <span className="text-neutral-400 font-normal">Traveling to:</span> {decodedSite}
-            </h1>
+        <div className="max-w-7xl mx-auto w-full grid grid-cols-3 items-center">
+          <div className="flex justify-start">
+            <Button 
+              variant="ghost" 
+              className="text-neutral-400 hover:text-white"
+              onClick={() => window.history.back()}
+            >
+              ← Back
+            </Button>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex justify-center">
+            <a href="/" className="text-xl font-bold text-glow hover:opacity-80 transition-opacity">
+              WebRewind
+            </a>
+          </div>
+          <div className="flex justify-end gap-2">
             <Button 
               variant="outline" 
               className={`gap-2 ${isComparing ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-300' : 'bg-transparent text-white border-white/20'}`}
               onClick={() => setIsComparing(!isComparing)}
             >
-              {isComparing ? <X className="w-4 h-4" /> : <SplitSquareHorizontal className="w-4 h-4" />}
               {isComparing ? 'Exit Comparison' : 'Compare Years'}
             </Button>
           </div>

@@ -36,14 +36,14 @@ export function SnapshotViewer({ url, initialYear }: SnapshotViewerProps) {
     return (
       <div className="flex-1 w-full h-full flex flex-col items-center justify-center space-y-6 text-center p-6 bg-black/20">
         <AlertCircle className="w-16 h-16 text-neutral-500 mx-auto" />
-        <h3 className="text-3xl font-semibold text-white">Snapshot not found</h3>
+        <h3 className="text-3xl font-semibold text-white">Snapshot could not be rendered</h3>
         <p className="text-neutral-400 max-w-md text-lg">
           {data?.message || "No archived snapshot available for this year."}
         </p>
         <a href={`https://web.archive.org/web/*/${url}`} target="_blank" rel="noreferrer" className="mt-4">
           <Button variant="outline" className="gap-2 bg-indigo-500/10 border-indigo-500/50 text-indigo-300 hover:bg-indigo-500/20">
             <ExternalLink className="w-4 h-4" />
-            View on Wayback Machine
+            Open in Wayback Machine
           </Button>
         </a>
       </div>

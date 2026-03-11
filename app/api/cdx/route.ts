@@ -9,56 +9,41 @@ export async function GET(request: Request) {
   }
 
   const cleanUrl = urlParam.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  const site = `http://${cleanUrl}`;
 
   try {
-    const fetchCdx = async () => {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
+    const currentYear = new Date().getFullYear();
+    const allYears = Array.from({ length: currentYear - 1996 + 1 }, (_, i) => 1996 + i);
 
+    const yearChecks = await Promise.all(allYears.map(async (y) => {
       try {
-        const res = await fetch(
-          `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(cleanUrl)}&output=json&fl=timestamp&collapse=year`,
-          { signal: controller.signal }
-        );
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 3000); // Fast fail per year
+
+        const cdxUrl = `https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(site)}&from=${y}&to=${y}&limit=1&output=json&fl=timestamp`;
+        const res = await fetch(cdxUrl, { signal: controller.signal });
         clearTimeout(timeoutId);
-        return res;
-      } catch (e) {
-        clearTimeout(timeoutId);
-        throw e;
+
+        if (res.ok) {
+          const text = await res.text();
+          if (text) {
+              try {
+                  const data = JSON.parse(text);
+                  if (data && data.length > 1) return y; // Has header + at least one timestamp
+              } catch (e) { /* ignore parse error */ }
+          }
+        }
+      } catch (e) { 
+        // ignore individual year timeouts
       }
-    };
-
-    let res;
-    try {
-      res = await fetchCdx();
-      if (!res.ok) throw new Error('First attempt failed');
-    } catch (e) {
-      console.log('CDX request failed, retrying once...', e);
-      // Retry once
-      res = await fetchCdx();
-      if (!res.ok) throw new Error('Retry failed to fetch CDX');
-    }
+      return null;
+    }));
     
-    const data = await res.json() as string[][];
-    if (!data || data.length < 2) {
-      return NextResponse.json({ years: [] });
-    }
+    const validYears = yearChecks.filter((y): y is number => y !== null);
 
-    // Skip the first row (header) and extract the year from the timestamp
-    // With collapse=year, the results will naturally be exactly one row per year
-    const years = data.slice(1).map(row => parseInt(row[0].substring(0, 4), 10));
-    
-    // Filter reasonable boundaries (Internet Archive started in 1996)
-    const validYears = years.filter(y => y >= 1996 && y <= new Date().getFullYear());
-    const uniqueYears = Array.from(new Set(validYears)).sort((a, b) => a - b);
-
-    return NextResponse.json({ years: uniqueYears });
+    return NextResponse.json({ years: validYears });
   } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      console.error("CDX Fetch Timeout");
-    } else {
-      console.error("CDX Fetch Error:", error);
-    }
+    console.error("CDX Bulk Fetch Error:", error);
     return NextResponse.json({ years: [] });
   }
 }
