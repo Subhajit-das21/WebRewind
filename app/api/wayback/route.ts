@@ -63,6 +63,7 @@ export async function GET(request: Request) {
 
   if (cachedSnapshot) {
     return NextResponse.json({ 
+      available: true,
       snapshotUrl: cachedSnapshot.snapshot_url,
       actualYear: cachedSnapshot.actual_year || year, // Fallback if old cache
       source: 'cache'
@@ -72,7 +73,7 @@ export async function GET(request: Request) {
   // 4. Fetch from Wayback API
   const snapshotData = await fetchWaybackSnapshot(cleanUrl, year);
 
-  if (snapshotData) {
+  if (snapshotData.available && snapshotData.url) {
     // 5. Save to cache
     await supabase.from('snapshots_cache').upsert({
       site_url: cleanUrl,
@@ -83,11 +84,12 @@ export async function GET(request: Request) {
     }, { onConflict: 'site_url, year' });
 
     return NextResponse.json({ 
+      available: true,
       snapshotUrl: snapshotData.url, 
       actualYear: snapshotData.actualYear,
       source: 'api' 
     });
   }
 
-  return NextResponse.json({ error: 'Snapshot not found' }, { status: 404 });
+  return NextResponse.json({ available: false, message: snapshotData.message || 'Snapshot not found' }, { status: 404 });
 }

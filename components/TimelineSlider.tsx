@@ -26,31 +26,45 @@ export function TimelineSlider({ url, currentYear }: TimelineSliderProps) {
 
   const availableYears = cdxData?.years?.length ? cdxData.years : Array.from({length: new Date().getFullYear() - 1996 + 1}, (_, i) => 1996 + i);
 
+  const [isDragging, setIsDragging] = useState(false);
+  
   useEffect(() => {
-    setSliderValue(currentYear)
-  }, [currentYear])
+    // Only update the local slider value if we aren't actively dragging it
+    // This prevents the slider from jumping back if the URL hasn't updated yet
+    if (!isDragging) {
+      setSliderValue(currentYear)
+    }
+  }, [currentYear, isDragging])
 
   const preloadSnapshot = async (year: number) => {
     queryClient.prefetchQuery({
       queryKey: ['snapshot', url, year],
       queryFn: async () => {
         const res = await fetch(`/api/wayback?url=${encodeURIComponent(url)}&year=${year}`);
-        if (!res.ok) throw new Error('Failed');
+        if (!res.ok && res.status !== 404) throw new Error('Failed');
         return res.json();
       }
     })
   }
 
   const handleValueChange = (vals: number[] | readonly number[] | unknown) => {
+    setIsDragging(true);
     const idx = Array.isArray(vals) ? (vals as number[])[0] : (vals as number);
     const val = availableYears[idx];
-    setSliderValue(val)
-    preloadSnapshot(val); // Prefetch the data so transition is instant
+    setSliderValue(val);
   }
 
+  // Debounce the heavy lifting to when the user lets go of the slider
   const handleCommit = (vals: number[] | readonly number[] | unknown) => {
+    setIsDragging(false);
     const idx = Array.isArray(vals) ? (vals as number[])[0] : (vals as number);
     const val = availableYears[idx];
+    
+    // Prefetch current and adjacent years (year-1, year+1 in the available array)
+    preloadSnapshot(val);
+    if (idx > 0) preloadSnapshot(availableYears[idx - 1]);
+    if (idx < availableYears.length - 1) preloadSnapshot(availableYears[idx + 1]);
+
     if (val !== currentYear) {
       router.push(`/${encodeURIComponent(url)}/${val}`);
     }

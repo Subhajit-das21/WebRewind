@@ -11,39 +11,65 @@ export interface WaybackSnapshot {
 }
 
 export interface WaybackResult {
-  url: string;
-  actualYear: number;
+  available: boolean;
+  url?: string;
+  timestamp?: string;
+  actualYear?: number;
+  message?: string;
 }
 
-export async function fetchWaybackSnapshot(url: string, year: number): Promise<WaybackResult | null> {
-  const timestamp = `${year}0601`; // Middle of the year as a default target
+export async function fetchWaybackSnapshot(url: string, year: number): Promise<WaybackResult> {
+  const timestamp = `${year}0101`; // Start of the year as a default target as requested
   const apiUrl = `https://archive.org/wayback/available?url=${encodeURIComponent(url)}&timestamp=${timestamp}`;
   
   try {
-    const res = await fetch(apiUrl, { next: { revalidate: 86400 } });
-    if (!res.ok) return null;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+    const res = await fetch(apiUrl, { 
+      signal: controller.signal,
+      next: { revalidate: 86400 } 
+    });
     
-    const data = await res.json() as WaybackSnapshot;
-    
-    if (data.archived_snapshots?.closest?.available) {
-      const originalUrl = data.archived_snapshots.closest.url;
-      const actualStamp = data.archived_snapshots.closest.timestamp;
-      const actualYear = parseInt(actualStamp.substring(0, 4), 10);
-      
-      const match = originalUrl.match(/web\/(\d+)\//);
-      if (match && match[1]) {
-        return {
-          url: originalUrl.replace(`web/${match[1]}/`, `web/${match[1]}if_/`),
-          actualYear
-        };
-      }
-      
-      return { url: originalUrl, actualYear };
+    clearTimeout(timeoutId);
+
+    if (!res.ok) {
+        return { available: false, message: "Wayback API responded with an error" };
     }
     
-    return null;
+    const data = await res.json() as WaybackSnapshot;
+    const snapshot = data?.archived_snapshots?.closest;
+    
+    if (!snapshot || !snapshot.available) {
+      return { 
+        available: false, 
+        message: "No snapshot available for this year" 
+      };
+    }
+
+    const originalUrl = snapshot.url;
+    const actualStamp = snapshot.timestamp;
+    const actualYear = parseInt(actualStamp.substring(0, 4), 10);
+    
+    // We append "if_" to the timestamp to render the snapshot without the Wayback Machine header toolbar when placed in an iframe.
+    const match = originalUrl.match(/web\/(\d+)\//);
+    let finalUrl = originalUrl;
+    if (match && match[1]) {
+      finalUrl = originalUrl.replace(`web/${match[1]}/`, `web/${match[1]}if_/`);
+    }
+    
+    return { 
+      available: true, 
+      url: finalUrl, 
+      timestamp: actualStamp,
+      actualYear 
+    };
   } catch (e) {
-    console.error("Failed fetching wayback snapshot", e);
-    return null;
+    if (e instanceof Error && e.name === 'AbortError') {
+      console.error("Wayback fetch timeout");
+    } else {
+      console.error("Failed fetching wayback snapshot", e);
+    }
+    return { available: false, message: "Failed to fetch snapshot due to network or timeout error" };
   }
 }

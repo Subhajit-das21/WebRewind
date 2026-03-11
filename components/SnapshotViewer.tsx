@@ -14,16 +14,18 @@ export function SnapshotViewer({ url, initialYear }: SnapshotViewerProps) {
     queryKey: ['snapshot', url, initialYear],
     queryFn: async () => {
       const res = await fetch(`/api/wayback?url=${encodeURIComponent(url)}&year=${initialYear}`);
-      if (!res.ok) throw new Error('Failed to fetch snapshot');
-      return res.json() as Promise<{ snapshotUrl: string; source: string, actualYear?: number }>;
+      // Only throw if it's a massive failure (not a 404 available: false)
+      if (!res.ok && res.status !== 404) throw new Error('Failed to fetch snapshot');
+      return res.json() as Promise<{ available: boolean; snapshotUrl?: string; source?: string; actualYear?: number; message?: string }>;
     },
   })
 
+  // ... (keep the loading state the same)
   if (isLoading) {
     return (
-      <div className="flex-1 w-full h-full flex flex-col items-center justify-center space-y-6 bg-black/20">
-        <Loader2 className="w-12 h-12 text-indigo-400 animate-spin" />
-        <div className="space-y-2 text-center">
+      <div className="flex-1 w-full h-full flex flex-col items-center justify-center space-y-6 bg-black/20 text-center p-6">
+        <Loader2 className="w-12 h-12 text-indigo-400 animate-spin mx-auto" />
+        <div className="space-y-2">
           <p className="text-white text-xl animate-pulse font-medium">Calibrating time coordinates for {initialYear}...</p>
           <p className="text-neutral-500 text-sm">Querying the Internet Archive</p>
         </div>
@@ -31,14 +33,20 @@ export function SnapshotViewer({ url, initialYear }: SnapshotViewerProps) {
     )
   }
 
-  if (isError || !data?.snapshotUrl) {
+  if (isError || !data || !data.available || !data.snapshotUrl) {
     return (
-      <div className="flex-1 w-full h-full flex flex-col items-center justify-center space-y-4 text-center p-6 bg-black/20">
-        <AlertCircle className="w-16 h-16 text-neutral-500 mb-4" />
+      <div className="flex-1 w-full h-full flex flex-col items-center justify-center space-y-6 text-center p-6 bg-black/20">
+        <AlertCircle className="w-16 h-16 text-neutral-500 mx-auto" />
         <h3 className="text-3xl font-semibold text-white">Snapshot not found</h3>
         <p className="text-neutral-400 max-w-md text-lg">
-          We couldn&apos;t find a preserved snapshot for this website in {initialYear}. Try zooming into a different year on the timeline.
+          {data?.message || "No archived snapshot available for this year."}
         </p>
+        <a href={`https://web.archive.org/web/*/${url}`} target="_blank" rel="noreferrer" className="mt-4">
+          <Button variant="outline" className="gap-2 bg-indigo-500/10 border-indigo-500/50 text-indigo-300 hover:bg-indigo-500/20">
+            <ExternalLink className="w-4 h-4" />
+            Open on Wayback Machine
+          </Button>
+        </a>
       </div>
     )
   }
